@@ -1,0 +1,159 @@
+module bridge-domain {
+  namespace "http://turkcell.com:bridge-domain";
+  prefix bridge-domain;
+  yang-version 1.1;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+
+  import tailf-ncs {
+    prefix ncs;
+  }
+
+  import tailf-common {
+    prefix tailf;
+  }
+
+  revision 2026-05-09 {
+    description
+      "Initial revision.";
+  }
+
+  typedef if-size {
+    type enumeration {
+      enum "GigabitEthernet" {
+        value 1;
+      }
+      enum "TenGigabitEthernet" {
+        value 2;
+      }
+      enum "Port-channel" {
+        value 3;
+      }
+    }
+  }
+
+  typedef if-number {
+    type string {
+      pattern
+        "[0-9]+/[0-9]+/[0-9]+";
+    }
+  }
+
+  typedef vlan-id {
+    type uint16 {
+      range "1..4094";
+    }
+  }
+
+  typedef vlan-mode {
+    type enumeration {
+      enum trunk {
+        value 1;
+      }
+      enum access {
+        value 2;
+      }
+      enum native {
+        value 3;
+      }
+    }
+  }
+
+  container bridge-domain-services {
+
+    tailf:info "Bridge Virtual Interface (bridge-domain) configuration for CNC.";
+
+    list bridge-domain {
+
+      tailf:info "List of bridge-domain interfaces.";
+
+      uses ncs:service-data;
+      ncs:servicepoint bridge-domain-servicepoint;
+
+      key "name";
+
+      leaf name {
+        type string;
+        description
+          "Name of the bridge-domain interface.";
+      }
+
+      leaf description {
+        type string;
+        description
+          "Description of the bridge-domain interface.";
+      }
+
+      list endpoint {
+
+        key "name";
+
+        leaf name {
+          tailf:info "Endpoint name";
+          type leafref {
+            path "/ncs:devices/ncs:device/ncs:name";
+          }
+          must "starts-with(/ncs:devices/ncs:device[ncs:name = current()]/ncs:device-type/ncs:cli/ncs:ned-id, 'cisco-ios-cli-')" {
+            error-message
+              "Endpoint must reference a Cisco IOS CLI device (cisco-ios-cli-*).";
+          }
+        }
+
+        leaf vlan-id {
+          type vlan-id;
+          description
+            "VLAN ID associated with the bridge-domain interface.";
+        }
+
+        leaf ip-address {
+          type tailf:ip-address-and-prefix-length;
+          description
+            "IP address assigned to the bridge-domain interface.";
+        }
+
+        list port {
+
+          key "if-size if-number";
+
+          leaf if-size {
+            tailf:info "Interface size";
+            type if-size;
+          }
+
+          leaf if-number {
+            tailf:info "Interface number";
+            type if-number;
+          }
+
+          leaf vlan-mode {
+            type vlan-mode;
+            description
+              "VLAN mode for the port (trunk, access, native).";
+            mandatory true;
+          }
+        }
+      }
+    }
+
+    list bridge-domain-plan {
+      tailf:info "List of bridge-domain plans.";
+
+      config false;
+      tailf:cdb-oper {
+        tailf:persistent true;
+      }
+
+      key "name";
+
+      leaf name {
+        type string;
+        description
+          "Name of the bridge-domain plan.";
+      }
+
+      uses ncs:nano-plan-data;
+    }
+  }
+}

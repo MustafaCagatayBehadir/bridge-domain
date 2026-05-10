@@ -1,0 +1,58 @@
+module bridge-domain-nano-services {
+    namespace "http://turkcell.com:bridge-domain-nano-services";
+    prefix bridge-domain-nano-services;
+    yang-version 1.1;
+
+    import ietf-inet-types {
+        prefix inet;
+    }
+
+    import tailf-ncs {
+        prefix ncs;
+    }
+
+    import tailf-common {
+        prefix tailf;
+    }
+
+    import bridge-domain {
+        prefix bridge-domain;
+    }
+
+    revision 2026-05-09 {
+        description
+          "Initial revision.";
+    }
+
+    identity configured {
+        base ncs:plan-state;
+    }
+
+    ncs:plan-outline bridge-domain-plan-outline {
+        description
+          "bridge-domain service plan.";
+
+        ncs:component-type "ncs:self" {
+            ncs:state "ncs:init";
+
+            ncs:state "bridge-domain-nano-services:configured" {
+                ncs:create {
+                    ncs:nano-callback;
+                }
+            }
+
+            ncs:state "ncs:ready";
+        }
+    }
+
+    ncs:service-behavior-tree bridge-domain-servicepoint {
+        ncs:converge-on-re-deploy;
+        ncs:plan-outline-ref "bridge-domain-nano-services:bridge-domain-plan-outline";
+        ncs:plan-location "/bridge-domain:bridge-domain-services/bridge-domain:bridge-domain-plan";
+        ncs:selector {
+            ncs:create-component "'self'" {
+                ncs:component-type-ref "ncs:self";
+            }
+        }
+    }
+}
